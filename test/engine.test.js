@@ -93,6 +93,32 @@ test('en 38 no cuenta limpia, en 36 caída y limpia gana', () => {
   assert.strictEqual(g2.winner, 1);
 });
 
+test('38 que no juega: cartones no cuentan, caída sí', () => {
+  const g = setup([], [], []);
+  g.scores = [38, 10];
+  g.deck = [];
+  g.piles = [new Array(26).fill(C('AP')), new Array(14).fill(C('2P'))];
+  g.endHand();
+  assert.strictEqual(g.scores[0], 38);
+  assert.ok(g.summary.blocked38[0]);
+  const g2 = setup(['5P', 'KP'], ['5C', '3C'], ['7D']);
+  g2.scores[1] = 38;
+  g2.play(0, '5P', []);
+  g2.play(1, '5C', ['5P']);
+  assert.strictEqual(g2.winner, 1);
+});
+
+test('lastMove registra tirada y levante', () => {
+  const g = setup(['5P', 'KP'], ['5C', '3C'], ['7D', '6D']);
+  g.play(0, '5P', []);
+  assert.strictEqual(g.lastMove.type, 'throw');
+  assert.deepStrictEqual(g.lastMove.before, ['7D', '6D']);
+  g.play(1, '5C', ['5P', '6D', '7D']);
+  assert.strictEqual(g.lastMove.type, 'capture');
+  assert.strictEqual(g.lastMove.taken.length, 3);
+  assert.ok(g.lastMove.caida);
+});
+
 test('caída a la ronda = 10', () => {
   const g = setup(['5P', 'KP'], ['5C', '3C'], ['7D']);
   g.rondas[0] = [5];
