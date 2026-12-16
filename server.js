@@ -16,7 +16,18 @@ const RECONNECT_GRACE_MS = 5 * 60 * 1000; // 5 min para volver si se cae la cone
 const IDLE_ROOM_MS = 3 * 60 * 60 * 1000; // salas sin actividad se borran a las 3 h
 
 const app = express();
-app.use(express.static(path.join(__dirname, 'public'), { maxAge: '1h' }));
+// Sin caché para html/js/css: el teléfono siempre pide la última versión (revalida con ETag)
+app.use(express.static(path.join(__dirname, 'public'), {
+  setHeaders(res, file) {
+    if (/\.(html|js|css|json)$/.test(file)) res.setHeader('Cache-Control', 'no-cache');
+    else res.setHeader('Cache-Control', 'public, max-age=86400');
+  }
+}));
+// Versión del cliente: si cambia el código, los teléfonos abiertos se recargan solos
+const fs = require('fs');
+const APP_VERSION = crypto.createHash('sha1')
+  .update(['index.html', 'app.js', 'engine.js', 'styles.css'].map(f => fs.readFileSync(path.join(__dirname, 'public', f))).join(''))
+  .digest('hex').slice(0, 10);
 app.get('/health', (req, res) => res.json({ ok: true, rooms: rooms.size, queue: queue.length }));
 
 const server = http.createServer(app);
@@ -162,6 +173,7 @@ function leaveQueue(token) {
 }
 
 io.on('connection', socket => {
+  socket.emit('version', APP_VERSION);
   let token = null;
   let lastMsg = 0;
 
