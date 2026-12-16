@@ -50,7 +50,9 @@ function cleanOpts(o) {
     caidaLimpia: o.caidaLimpia === 2 ? 2 : 4,
     ronda: o.ronda === 2 ? 2 : 4,
     caidaRonda: 10,
-    target: 40
+    target: 40,
+    iluminar: o.iluminar !== false,
+    pista: o.pista === true
   };
 }
 
@@ -89,6 +91,7 @@ function addPlayer(room, token, name, socket) {
 function startGame(room) {
   const dealer = room.lastDealer === null ? null : 1 - room.lastDealer;
   room.game = new Game(room.opts, dealer);
+  room.gameNo = (room.gameNo || 0) + 1;
   room.lastDealer = room.game.dealer;
   room.rematch = [false, false];
   systemChat(room, '¡Comienza la partida! Reparte ' + room.players[room.game.dealer].name + '.');
@@ -108,6 +111,7 @@ function stateFor(room, i) {
       opts: room.opts,
       players: room.players.map(p => ({ name: p.name, connected: p.connected })),
       rematch: room.rematch.slice(),
+      gameNo: room.gameNo || 0,
       closed: room.closed
     },
     me: i,
@@ -216,14 +220,14 @@ io.on('connection', socket => {
     queue = queue.filter(q => io.sockets.sockets.get(q.socketId));
     const other = queue.shift();
     if (other) {
-      const r = createRoom({}, true);
+      const r = createRoom(other.opts, true); // usa las opciones de quien estaba esperando
       const otherSocket = io.sockets.sockets.get(other.socketId);
       addPlayer(r, other.token, other.name, otherSocket);
       addPlayer(r, token, name, socket);
       io.to(r.code).emit('chatHistory', r.chat);
       broadcast(r);
     } else {
-      queue.push({ token, name, socketId: socket.id });
+      queue.push({ token, name, socketId: socket.id, opts: cleanOpts(data && data.opts) });
       socket.emit('queued', { position: queue.length });
     }
   });

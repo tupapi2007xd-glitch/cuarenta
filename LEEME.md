@@ -29,9 +29,12 @@ Si a alguien se le cae la conexión, tiene 5 minutos para volver; al reabrir la 
 - Después de levantar va la **escalera** hacia arriba sin saltos: A-2-3-4-5-6-7-J-Q-K.
 - **Tú eliges** qué cartas levantar. Si dejas escalera olvidada, el rival puede **robarla** en su turno.
 - No hay caída sobre la última carta del reparto anterior.
-- Con **30 o más** ya no se cobra ronda ni caída a la ronda. Con **38** la limpia no cuenta.
+- Con **30 o más** ya no se cobra ronda ni caída a la ronda.
+- **38 que no juega:** con 38 solo se gana con una caída (no cuentan limpia ni cartones).
+- Las cartas que sobran en la mesa al final de la mano no son de nadie.
 - Gana el primero en llegar a **40**.
-- El botón 💡 sugiere la mejor jugada con la carta que elegiste.
+- **Opciones antes de empezar:** "Iluminar jugadas" (con ayuda / sin ayuda) marca en verde lo que te puedes llevar y en rojo la caída; "Botón de pista 💡" (sí / no) selecciona la mejor jugada.
+- Cada jugada se anima: la carta se ve caer en la mesa y luego las cartas levantadas vuelan hacia quien se las lleva.
 
 ---
 
