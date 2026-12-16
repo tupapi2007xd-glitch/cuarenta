@@ -105,7 +105,7 @@ details.rules-opts summary { color: var(--muted); font-size: 14px; cursor: point
   background: repeating-linear-gradient(45deg, #8e1b25 0 4px, #a8222e 4px 8px); box-shadow: 0 2px 4px #0006; }
 
 .table-wrap { flex: 1; position: relative; border-radius: 20px; background: #00000022; box-shadow: inset 0 0 30px #0005; border: 2px solid #ffffff10; overflow-y: auto; min-height: 120px; }
-.table { display: flex; flex-wrap: wrap; justify-content: center; align-content: center; gap: 8px; padding: 12px; min-height: 100%; }
+.table { display: flex; flex-wrap: wrap; justify-content: center; align-content: center; gap: 8px; padding: 14px 12px; min-height: 100%; }
 .table-empty { position: absolute; inset: 0; display: grid; place-items: center; color: #ffffff30; font: italic 600 18px Georgia, serif; pointer-events: none; }
 
 .steal { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: #e8b84a2a; border: 1px solid var(--gold); border-radius: 12px; padding: 6px 6px 6px 12px; font-size: 14px; }
@@ -180,3 +180,23 @@ details.rules-opts summary { color: var(--muted); font-size: 14px; cursor: point
   .pts b { font-size: 22px; }
 }
 @media (min-width: 560px) { :root { --cw: 86px; --tw: 68px; } }
+
+/* ---------- v2: opciones, iluminación, animaciones ---------- */
+.panel-title { font-size: 15px; color: var(--gold); }
+.opt > span { display: flex; flex-direction: column; gap: 2px; padding-right: 10px; }
+.opt > span small { font-size: 11px; color: var(--muted); }
+.seg button { white-space: nowrap; }
+.card.can { box-shadow: 0 0 0 3px #4ade80, 0 0 16px #4ade80cc; }
+.card.can-caida { box-shadow: 0 0 0 3px #ff5d5d, 0 0 18px #ff5d5dcc; animation: pulse 1s ease-in-out infinite; }
+.card.can-caida::after { content: "¡caída!"; position: absolute; bottom: -9px; left: 50%; transform: translateX(-50%); background: #ff5d5d; color: #fff; font-size: 9px; font-weight: 800; padding: 1px 5px; border-radius: 6px; white-space: nowrap; }
+@keyframes pulse { 50% { box-shadow: 0 0 0 4px #ff5d5d, 0 0 26px #ff5d5d; } }
+.card.taking { box-shadow: 0 0 0 3px var(--gold), 0 0 22px var(--gold); transform: translateY(-4px) scale(1.06); z-index: 2; }
+.card.played { box-shadow: 0 0 0 3px #fff, 0 0 20px #fff9; }
+.card.in-opp { animation: inOpp .5s cubic-bezier(.2,.8,.3,1); }
+.card.in-me { animation: inMe .4s cubic-bezier(.2,.8,.3,1); }
+@keyframes inOpp { from { transform: translateY(-45vh) scale(.6) rotate(-12deg); opacity: .2; } }
+@keyframes inMe { from { transform: translateY(40vh) scale(.8) rotate(8deg); opacity: .2; } }
+.table .card.out-opp { transform: translateY(-55vh) scale(.35) !important; opacity: 0; animation: none; transition: transform .45s cubic-bezier(.5,0,.75,0), opacity .45s; }
+.table .card.out-me { transform: translateY(55vh) scale(.35) !important; opacity: 0; animation: none; transition: transform .45s cubic-bezier(.5,0,.75,0), opacity .45s; }
+.status.move { color: #fff; font-weight: 700; }
+.hand.busy { pointer-events: none; }

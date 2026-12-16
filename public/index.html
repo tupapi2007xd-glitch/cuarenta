@@ -30,19 +30,22 @@
       <input id="name" maxlength="16" autocomplete="nickname" placeholder="Ej: Alex">
     </label>
 
-    <button id="btnQuick" class="btn primary big">Buscar partida rápida</button>
-
     <div class="panel">
-      <div class="row">
-        <input id="code" class="code-in" maxlength="4" placeholder="CÓDIGO" autocapitalize="characters" autocomplete="off">
-        <button id="btnJoin" class="btn">Unirme</button>
+      <b class="panel-title">Opciones de la partida</b>
+      <div class="opt">
+        <span>Iluminar jugadas<small>Al tocar tu carta se iluminan las que te puedes llevar o caer</small></span>
+        <div class="seg" data-opt="iluminar">
+          <button data-v="1" class="on">Con ayuda</button><button data-v="0">Sin ayuda</button>
+        </div>
       </div>
-    </div>
-
-    <div class="panel">
-      <button id="btnCreate" class="btn gold big">Crear sala para un amigo</button>
+      <div class="opt">
+        <span>Botón de pista 💡<small>Selecciona solo la mejor jugada</small></span>
+        <div class="seg" data-opt="pista">
+          <button data-v="1">Sí</button><button data-v="0" class="on">No</button>
+        </div>
+      </div>
       <details class="rules-opts">
-        <summary>Reglas de la sala</summary>
+        <summary>Puntos de la sala</summary>
         <div class="opt">
           <span>Caída y limpia</span>
           <div class="seg" data-opt="caidaLimpia">
@@ -55,9 +58,19 @@
             <button data-v="4" class="on">4 pts</button><button data-v="2">2 pts</button>
           </div>
         </div>
-        <p class="hint">Fijas: caída a la ronda 10 pts · con 30 no hay ronda · en 38 no cuenta limpia · 4 iguales gana.</p>
+        <p class="hint">Fijas: caída a la ronda 10 pts · con 30 no hay ronda · 38 que no juega (solo caída) · 4 iguales gana.</p>
       </details>
+      <p class="hint">Se aplican a la sala que crees. En partida rápida se usan las de quien estaba esperando.</p>
     </div>
+
+    <button id="btnCreate" class="btn gold big">Crear sala para un amigo</button>
+
+    <div class="row">
+      <input id="code" class="code-in" maxlength="4" placeholder="CÓDIGO" autocapitalize="characters" autocomplete="off">
+      <button id="btnJoin" class="btn">Unirme</button>
+    </div>
+
+    <button id="btnQuick" class="btn primary big">Buscar partida rápida</button>
 
     <button id="btnRules" class="btn link">¿Cómo se juega?</button>
   </section>
@@ -182,7 +195,9 @@
       <p><b>Ronda (4):</b> recibir 3 cartas iguales. Si le caes a una carta de la ronda del rival ganas <b>10</b>. Con 30 o más ya no se cobra ronda.</p>
       <p><b>Cuatro iguales</b> en la mano: ganas la partida.</p>
       <p><b>Cartones:</b> al final de la mano, 20 cartas = 6 pts; 21-22 = 8; 23-24 = 10, y así. Si nadie llega a 20, el que tenga más gana 2.</p>
-      <p><b>38 que no juega:</b> con 38 la limpia no cuenta; terminas con caída o cartones. Gana el primero en llegar a <b>40</b>.</p>
+      <p><b>38 que no juega:</b> con 38 solo puedes ganar con una <b>caída</b>; la limpia y los cartones ya no te cuentan. Gana el primero en llegar a <b>40</b>.</p>
+      <p><b>Cartas que sobran:</b> las que quedan en la mesa al final de la mano no son de nadie y no se cuentan.</p>
+      <p><b>Ayudas:</b> si la sala tiene "Iluminar jugadas", al tocar tu carta se marcan en verde las cartas que te puedes llevar y en rojo la caída. El botón 💡 solo aparece si la sala lo permite.</p>
     </div>
   </div>
 

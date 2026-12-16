@@ -13,7 +13,8 @@
   }
   $('name').value = store('c40_name') || '';
   let soundOn = store('c40_sound') !== '0';
-  const opts = { caidaLimpia: 4, ronda: 4 };
+  const opts = { caidaLimpia: 4, ronda: 4, iluminar: true, pista: false };
+  try { Object.assign(opts, JSON.parse(store('c40_opts') || '{}')); } catch (e) { /* */ }
 
   // ---------- Estado ----------
   let S = null;            // último estado del servidor
@@ -40,20 +41,33 @@
     clearTimeout(slowTimer);
     hideConn();
     socket.emit('hello', { token, name: myName() });
-    if (mode === 'quick' && everConnected) socket.emit('quickMatch', { name: myName() });
+    if (mode === 'quick' && everConnected) socket.emit('quickMatch', { name: myName(), opts });
     everConnected = true;
   });
   socket.on('disconnect', () => showConn('Sin conexión. Reconectando…'));
   socket.io.on('reconnect_attempt', () => showConn('Sin conexión. Reconectando…'));
 
-  socket.on('state', st => {
+  // Los estados se procesan en orden para poder animar cada jugada
+  const stateQueue = [];
+  let busy = false;
+  let shownMove = null;   // { gameNo, seq }
+  socket.on('state', st => { stateQueue.push(st); pump(); });
+  async function pump() {
+    if (busy) return;
+    busy = true;
+    try {
+      while (stateQueue.length) await applyState(stateQueue.shift(), stateQueue.length > 2);
+    } finally { busy = false; }
+  }
+  async function applyState(st, catchUp) {
     if (!st) {
       if (mode === 'quick') return;
-      S = null;
+      S = null; shownMove = null;
       show('home');
       if (pendingCode && myName(true)) { joinCode(pendingCode); }
       return;
     }
+    const prev = S;
     S = st;
     if (!st.game) {
       mode = 'room';
@@ -61,13 +75,57 @@
       $('waitQuick').classList.add('hidden');
       $('waitRoom').classList.remove('hidden');
       show('wait');
-    } else {
-      if (mode !== 'game') { requestWakeLock(); }
-      mode = 'game';
-      show('game');
-      render();
+      return;
     }
-  });
+    if (mode !== 'game') requestWakeLock();
+    mode = 'game';
+    show('game');
+    const g = st.game, lm = g.lastMove;
+    const isNew = lm && shownMove && shownMove.gameNo === st.room.gameNo && lm.seq > shownMove.seq;
+    shownMove = { gameNo: st.room.gameNo, seq: lm ? lm.seq : 0 };
+    if (!isNew || catchUp || !prev || !prev.game) { render(); return; }
+    await animateMove(g, lm);
+  }
+
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  function moveText(lm, mine, oppName) {
+    const who = mine ? 'Tú' : oppName;
+    const c = lm.card ? lm.card.l + SUIT[lm.card.s] : '';
+    if (lm.type === 'throw') return mine ? 'Tiraste ' + c : who + ' tiró ' + c;
+    if (lm.type === 'steal') return (mine ? 'Robaste ' : who + ' robó ') + lm.taken.length + ' de escalera olvidada';
+    const n = lm.taken.length;
+    return (mine ? 'Te llevaste ' : who + ' se llevó ') + n + (n === 1 ? ' carta' : ' cartas') + ' con ' + c + (lm.caida ? ' (¡caída!)' : '');
+  }
+  async function animateMove(g, lm) {
+    const mine = lm.p === S.me;
+    const players = S.room.players;
+    const oppName = players[1 - S.me] ? players[1 - S.me].name : 'Rival';
+    const text = moveText(lm, mine, oppName);
+    if (lm.type === 'throw') {
+      render({ inId: lm.card.id, inCls: mine ? 'in-me' : 'in-opp', status: text, lock: true });
+      await wait(mine ? 450 : 900);
+      render();
+      return;
+    }
+    // Mesa intermedia: como estaba antes + la carta jugada
+    const byId = new Map();
+    g.table.forEach(c => byId.set(c.id, c));
+    lm.taken.forEach(c => byId.set(c.id, c));
+    const mid = lm.before.map(id => byId.get(id)).filter(Boolean);
+    if (lm.card) mid.push(lm.card);
+    const takeIds = new Set(lm.taken.map(c => c.id));
+    if (lm.card) takeIds.add(lm.card.id);
+    render({ table: mid, inId: lm.card && lm.card.id, inCls: mine ? 'in-me' : 'in-opp', status: text, lock: true, noModal: true });
+    await wait(mine ? 350 : 550);
+    render({ table: mid, taking: takeIds, playedId: lm.card && lm.card.id, status: text, lock: true, noModal: true });
+    await wait(mine ? 650 : 1000);
+    $('table').querySelectorAll('.card').forEach(el => {
+      if (takeIds.has(el.dataset.id)) el.classList.add(mine ? 'out-me' : 'out-opp');
+    });
+    await wait(480);
+    render();
+  }
+
   socket.on('queued', () => {
     mode = 'quick';
     $('waitRoom').classList.add('hidden');
@@ -75,7 +133,7 @@
     show('wait');
   });
   socket.on('roomClosed', d => {
-    S = null; mode = 'home'; seenSeq = null;
+    S = null; mode = 'home'; seenSeq = null; shownMove = null;
     closeAll();
     show('home');
     toast((d && d.reason) || 'La sala se cerró.', 4000);
@@ -111,7 +169,7 @@
     if (!needName()) return;
     unlockAudio();
     mode = 'quick';
-    socket.emit('quickMatch', { name: myName() });
+    socket.emit('quickMatch', { name: myName(), opts });
   };
   $('btnCreate').onclick = () => {
     if (!needName()) return;
@@ -126,12 +184,17 @@
     joinCode(code);
   };
   $('code').addEventListener('keydown', e => { if (e.key === 'Enter') $('btnJoin').click(); });
+  const BOOL_OPTS = { iluminar: true, pista: true };
   document.querySelectorAll('.seg').forEach(seg => {
+    const key = seg.dataset.opt;
+    const cur = BOOL_OPTS[key] ? (opts[key] ? '1' : '0') : String(opts[key]);
+    seg.querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.v === cur));
     seg.addEventListener('click', e => {
       const b = e.target.closest('button');
       if (!b) return;
       seg.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
-      opts[seg.dataset.opt] = Number(b.dataset.v);
+      opts[key] = BOOL_OPTS[key] ? b.dataset.v === '1' : Number(b.dataset.v);
+      store('c40_opts', JSON.stringify(opts));
     });
   });
   $('btnCancel').onclick = () => {
@@ -178,11 +241,16 @@
   }
 
   // ---------- Render del juego ----------
-  function render() {
+  // ov (opcional): { table, inId, inCls, taking:Set, playedId, status, lock, noModal } para animaciones
+  let animLock = false;
+  function render(ov) {
     if (!S || !S.game) return;
+    ov = ov || {};
+    animLock = !!ov.lock;
     const g = S.game, me = S.me, op = 1 - me;
     const players = S.room.players;
-    const myTurn = g.phase === 'playing' && g.turn === me;
+    const myTurn = g.phase === 'playing' && g.turn === me && !ov.lock;
+    const table = ov.table || g.table;
 
     // limpiar selecciones inválidas
     if (!myTurn) { selHand = null; selTable.clear(); }
@@ -200,7 +268,7 @@
     $('oppBar').style.width = Math.min(100, g.scores[op] / g.opts.target * 100) + '%';
     $('deckCount').textContent = g.deckCount;
     $('handInfo').textContent = 'Mano ' + g.handNo + ' · ' + g.dealNo + '/4 · reparte ' + (g.dealer === me ? 'tú' : 'rival');
-    document.querySelector('.side.me').classList.toggle('turn', myTurn);
+    document.querySelector('.side.me').classList.toggle('turn', g.phase === 'playing' && g.turn === me);
     document.querySelector('.side.opp').classList.toggle('turn', g.phase === 'playing' && g.turn === op);
 
     // mano rival
@@ -210,16 +278,34 @@
       for (let i = 0; i < g.oppCount; i++) { const b = document.createElement('div'); b.className = 'back'; oh.appendChild(b); }
     }
 
+    // iluminación de jugadas posibles
+    let canIds = new Set(), caidaId = null;
+    if (g.opts.iluminar && myTurn && selHand) {
+      const card = g.hand.find(c => c.id === selHand);
+      const lp = g.lastPlayed && g.lastPlayed.p !== me ? g.lastPlayed.id : null;
+      for (const o of Cuarenta.captureOptions(card, g.table, lp)) {
+        o.ids.forEach(id => canIds.add(id));
+        if (o.caida) caidaId = o.ids[0];
+      }
+    }
+
     // mesa
     const stealIds = g.steal && g.steal.by === me ? new Set(g.steal.ids) : new Set();
-    syncCards($('table'), g.table);
+    fitTable(table.length);
+    syncCards($('table'), table);
     $('table').querySelectorAll('.card').forEach(el => {
       const id = el.dataset.id;
-      el.classList.toggle('sel', selTable.has(id));
-      el.classList.toggle('last', !!(g.lastPlayed && g.lastPlayed.id === id));
+      el.classList.remove('out-me', 'out-opp');
+      el.classList.toggle('sel', !ov.lock && selTable.has(id));
+      el.classList.toggle('last', !ov.lock && !!(g.lastPlayed && g.lastPlayed.id === id));
       el.classList.toggle('stealable', stealIds.has(id) && myTurn);
+      el.classList.toggle('can', canIds.has(id) && id !== caidaId && !selTable.has(id));
+      el.classList.toggle('can-caida', id === caidaId && !selTable.has(id));
+      el.classList.toggle('taking', !!(ov.taking && ov.taking.has(id)));
+      el.classList.toggle('played', id === ov.playedId);
+      if (ov.inId === id) { el.classList.remove('in-me', 'in-opp'); void el.offsetWidth; el.classList.add(ov.inCls); }
     });
-    $('tableEmpty').classList.toggle('hidden', g.table.length > 0);
+    $('tableEmpty').classList.toggle('hidden', table.length > 0);
 
     // mano propia (ordenada por valor)
     const hand = g.hand.slice().sort((a, b) => a.v - b.v || a.s.localeCompare(b.s));
@@ -235,26 +321,47 @@
     const st = $('status');
     const oppOff = players[op] && !players[op].connected;
     st.classList.toggle('mine', myTurn);
-    if (g.phase !== 'playing') st.textContent = '';
+    st.classList.toggle('move', !!ov.status);
+    if (ov.status) st.textContent = ov.status;
+    else if (g.phase !== 'playing') st.textContent = '';
     else if (oppOff && !myTurn) st.textContent = 'El rival se desconectó… esperando que vuelva';
     else if (!myTurn) st.textContent = 'Turno de ' + (players[op] ? players[op].name : 'rival');
     else if (!selHand) st.textContent = 'Tu turno: elige una carta';
+    else if (g.opts.iluminar && !canIds.size && !selTable.size) st.textContent = 'Con esta carta no te llevas nada: tírala o elige otra';
     else if (!selTable.size) st.textContent = 'Toca en la mesa lo que te llevas, o tírala';
     else st.textContent = 'Revisa tu selección y presiona Llevar';
     const btn = $('btnPlay');
     btn.disabled = !(myTurn && selHand);
     btn.textContent = !myTurn ? 'Espera tu turno' : !selHand ? 'Elige una carta' : selTable.size ? 'Llevar (' + (selTable.size + 1) + ')' : 'Tirar';
+    $('btnHelp').classList.toggle('hidden', !g.opts.pista);
     $('btnHelp').disabled = !(myTurn && selHand);
 
     processEvents(g);
-    renderModal(g);
-    $('menuRoom').textContent = 'Sala ' + S.room.code + ' · Caída y limpia ' + g.opts.caidaLimpia + ' · Ronda ' + g.opts.ronda;
+    if (!ov.noModal) renderModal(g);
+    $('menuRoom').textContent = 'Sala ' + S.room.code + ' · Caída y limpia ' + g.opts.caidaLimpia + ' · Ronda ' + g.opts.ronda +
+      ' · ' + (g.opts.iluminar ? 'con ayuda' : 'sin ayuda') + ' · pista ' + (g.opts.pista ? 'sí' : 'no');
   }
+
+  // Tamaño de las cartas de la mesa según el espacio disponible
+  function fitTable(n) {
+    const wrap = $('tableWrap');
+    const W = wrap.clientWidth - 24, H = wrap.clientHeight - 28;
+    if (W <= 0 || H <= 0) return;
+    const gap = 8;
+    let best = 40;
+    for (let w = 108; w >= 40; w -= 2) {
+      const cols = Math.max(1, Math.floor((W + gap) / (w + gap)));
+      const rows = Math.ceil(Math.max(n, 1) / cols);
+      if (rows * (w * 1.42 + gap) - gap <= H) { best = w; break; }
+    }
+    $('table').style.setProperty('--tw', best + 'px');
+  }
+  window.addEventListener('resize', () => { if (S && S.game && !busy) render(); });
 
   // Interacción
   $('hand').addEventListener('click', e => {
     const el = e.target.closest('.card');
-    if (!el || !S || !S.game) return;
+    if (!el || !S || !S.game || animLock) return;
     const g = S.game;
     if (!(g.phase === 'playing' && g.turn === S.me)) { toast('Espera tu turno'); return; }
     const id = el.dataset.id;
@@ -265,7 +372,7 @@
   });
   $('table').addEventListener('click', e => {
     const el = e.target.closest('.card');
-    if (!el || !S || !S.game) return;
+    if (!el || !S || !S.game || animLock) return;
     const g = S.game;
     if (!(g.phase === 'playing' && g.turn === S.me)) return;
     if (!selHand) { toast('Primero elige una carta de tu mano'); return; }
@@ -275,7 +382,7 @@
     render();
   });
   $('btnPlay').onclick = () => {
-    if (!S || !S.game || !selHand) return;
+    if (!S || !S.game || !selHand || animLock) return;
     const g = S.game;
     const card = g.hand.find(c => c.id === selHand);
     const sel = g.table.filter(c => selTable.has(c.id));
@@ -287,7 +394,7 @@
     selHand = null; selTable.clear();
   };
   $('btnHelp').onclick = () => {
-    if (!S || !S.game || !selHand) return;
+    if (!S || !S.game || !selHand || animLock || !S.game.opts.pista) return;
     const g = S.game;
     const card = g.hand.find(c => c.id === selHand);
     const options = Cuarenta.captureOptions(card, g.table, g.lastPlayed && g.lastPlayed.p !== S.me ? g.lastPlayed.id : null);
@@ -346,6 +453,12 @@
         t.appendChild(tr);
       });
       body.appendChild(t);
+      (g.summary.blocked38 || []).forEach((b, p) => {
+        if (!b) return;
+        const n = document.createElement('p'); n.className = 'sub';
+        n.textContent = (p === me ? 'Tú estás' : (players[p] ? players[p].name : 'El rival') + ' está') + ' en 38 que no juega: los cartones no cuentan, solo una caída.';
+        body.appendChild(n);
+      });
       if (g.summary.tableLeft) {
         const p = document.createElement('p'); p.className = 'sub';
         p.textContent = 'Quedaron ' + g.summary.tableLeft + ' cartas en la mesa (no cuentan).';

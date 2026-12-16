@@ -11,7 +11,8 @@
  *  - Caída: levantar por igual la carta que el rival acaba de tirar = 2 pts.
  *  - Limpia: dejar la mesa vacía = 2 pts. Caída y limpia = 4 (o 2 según opción).
  *  - Ronda (3 iguales al recibir) = 4 pts (o 2). Caída a una carta de la ronda del rival = 10 pts.
- *  - Con 30 o más no se cobra ronda ni caída a la ronda. Con 38 no se cobra limpia.
+ *  - Con 30 o más no se cobra ronda ni caída a la ronda.
+ *  - "38 que no juega": con 38 solo se gana con caída (no cuenta limpia ni cartones).
  *  - Cuatro cartas iguales al recibir: gana la partida.
  *  - Cartones al final de la mano: 20 cartas = 6 pts, luego de 2 en 2 redondeando hacia arriba.
  *    Si ninguno llega a 20, el que tiene más cartas gana 2 (empate: el que no repartió).
@@ -25,7 +26,7 @@
 
   const LABELS = ['A', '2', '3', '4', '5', '6', '7', 'J', 'Q', 'K']; // valor = índice + 1
   const SUITS = ['P', 'C', 'D', 'T']; // picas, corazones, diamantes, tréboles
-  const DEFAULT_OPTS = { caidaLimpia: 4, ronda: 4, caidaRonda: 10, target: 40 };
+  const DEFAULT_OPTS = { caidaLimpia: 4, ronda: 4, caidaRonda: 10, target: 40, iluminar: true, pista: false };
 
   function makeDeck() {
     const deck = [];
@@ -140,6 +141,8 @@
       this.winReason = '';
       this.events = [];
       this.seq = 0;
+      this.moveSeq = 0;
+      this.lastMove = null;
       this.startHand();
     }
 
@@ -230,8 +233,10 @@
         sel.push(c);
       }
 
+      const before = this.table.map(t => t.id);
       if (sel.length === 0) {
         hand.splice(hand.indexOf(card), 1);
+        this.lastMove = { seq: ++this.moveSeq, p, type: 'throw', card, taken: [], before };
         this.table.push(card);
         this.lastPlayed = { p, id: card.id };
         this.steal = null;
@@ -248,13 +253,13 @@
       this.table = this.table.filter(t => !selIds.has(t.id));
       this.piles[p].push(card, ...sel);
 
-      const before = this.scores[p];
+      const score0 = this.scores[p];
       const isCaida = ev.mode === 'match' && this.lastPlayed && this.lastPlayed.p !== p && this.lastPlayed.id === ev.matchId;
       const limpia = this.table.length === 0;
       let pts = 0;
       const labels = [];
       if (isCaida) {
-        if (this.rondas[1 - p].includes(card.v) && before < 30) {
+        if (this.rondas[1 - p].includes(card.v) && score0 < 30) {
           pts += this.opts.caidaRonda;
           labels.push('Caída a la ronda');
         } else {
@@ -263,7 +268,7 @@
         }
       }
       if (limpia) {
-        if (before >= 38) {
+        if (score0 >= 38) {
           labels.push('Limpia (no cuenta en 38)');
         } else if (isCaida && this.opts.caidaLimpia === 2) {
           labels[0] = labels[0] + ' y limpia';
@@ -277,6 +282,7 @@
       const missed = chainFrom(this.table, ev.top);
       this.steal = missed.length ? { by: 1 - p, ids: missed.map(c => c.id) } : null;
       this.lastPlayed = null;
+      this.lastMove = { seq: ++this.moveSeq, p, type: 'capture', card, taken: sel.slice(), before, caida: !!isCaida, pts };
 
       const n = sel.length + 1;
       const text = labels.length
@@ -294,7 +300,9 @@
       if (err) return { ok: false, error: err };
       if (!this.steal || this.steal.by !== p) return { ok: false, error: 'No hay escalera para robar.' };
       const ids = new Set(this.steal.ids);
+      const before = this.table.map(t => t.id);
       const got = this.table.filter(t => ids.has(t.id));
+      this.lastMove = { seq: ++this.moveSeq, p, type: 'steal', card: null, taken: got.slice(), before };
       this.table = this.table.filter(t => !ids.has(t.id));
       this.piles[p].push(...got);
       this.steal = null;
@@ -314,7 +322,11 @@
     endHand() {
       const counts = [this.piles[0].length, this.piles[1].length];
       const pts = cartonesPoints(counts, this.dealer);
-      this.summary = { counts, pts, tableLeft: this.table.length, dealer: this.dealer };
+      const blocked38 = [false, false];
+      for (const p of [0, 1]) {
+        if (this.scores[p] >= 38 && pts[p]) { blocked38[p] = true; pts[p] = 0; }
+      }
+      this.summary = { counts, pts, blocked38, tableLeft: this.table.length, dealer: this.dealer };
       this.steal = null;
       this.phase = 'handEnd';
       this.emit(null, 'cartones', 'Fin de la mano: cartones', 0);
@@ -359,6 +371,7 @@
         events: this.events.slice(-12),
         handNo: this.handNo,
         dealNo: this.dealNo,
+        lastMove: this.lastMove,
         opts: this.opts
       };
     }
