@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#0d3b26">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="40">
+  <title>40 · Caída y Limpia</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icon-192.png">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="conn" class="conn hidden">Conectando con el servidor…</div>
+
+  <!-- INICIO -->
+  <section id="home" class="screen">
+    <div class="brand">
+      <div class="logo"><span>40</span></div>
+      <h1>Caída y Limpia</h1>
+      <p class="sub">El cuarenta ecuatoriano, uno contra uno</p>
+    </div>
+
+    <label class="field">
+      <span>Tu nombre</span>
+      <input id="name" maxlength="16" autocomplete="nickname" placeholder="Ej: Alex">
+    </label>
+
+    <button id="btnQuick" class="btn primary big">Buscar partida rápida</button>
+
+    <div class="panel">
+      <div class="row">
+        <input id="code" class="code-in" maxlength="4" placeholder="CÓDIGO" autocapitalize="characters" autocomplete="off">
+        <button id="btnJoin" class="btn">Unirme</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <button id="btnCreate" class="btn gold big">Crear sala para un amigo</button>
+      <details class="rules-opts">
+        <summary>Reglas de la sala</summary>
+        <div class="opt">
+          <span>Caída y limpia</span>
+          <div class="seg" data-opt="caidaLimpia">
+            <button data-v="4" class="on">4 pts</button><button data-v="2">2 pts</button>
+          </div>
+        </div>
+        <div class="opt">
+          <span>Ronda (3 iguales)</span>
+          <div class="seg" data-opt="ronda">
+            <button data-v="4" class="on">4 pts</button><button data-v="2">2 pts</button>
+          </div>
+        </div>
+        <p class="hint">Fijas: caída a la ronda 10 pts · con 30 no hay ronda · en 38 no cuenta limpia · 4 iguales gana.</p>
+      </details>
+    </div>
+
+    <button id="btnRules" class="btn link">¿Cómo se juega?</button>
+  </section>
+
+  <!-- ESPERA -->
+  <section id="wait" class="screen hidden">
+    <div class="wait-box">
+      <div id="waitQuick" class="hidden">
+        <div class="spinner"></div>
+        <h2>Buscando rival…</h2>
+        <p class="sub">Te emparejamos con el primero que busque partida.</p>
+      </div>
+      <div id="waitRoom" class="hidden">
+        <p class="sub">Código de la sala</p>
+        <div id="roomCode" class="room-code">----</div>
+        <p class="sub">Pásale el código o el link a tu amigo.</p>
+        <button id="btnShare" class="btn gold big">Compartir link</button>
+        <div class="spinner small"></div>
+        <p class="sub">Esperando rival…</p>
+      </div>
+      <button id="btnCancel" class="btn link">Cancelar</button>
+    </div>
+  </section>
+
+  <!-- JUEGO -->
+  <section id="game" class="screen hidden">
+    <header class="hud">
+      <div class="side opp">
+        <div class="pname"><i id="oppDot" class="dot"></i><b id="oppName">Rival</b></div>
+        <div class="pts"><b id="oppScore">0</b><small>pts</small></div>
+        <div class="meta"><span id="oppPile">0</span> cartones</div>
+      </div>
+      <div class="mid">
+        <div class="deck" title="Mazo"><span id="deckCount">30</span></div>
+        <div id="handInfo" class="hand-info">Mano 1</div>
+      </div>
+      <div class="side me">
+        <div class="pname"><b id="myName">Tú</b></div>
+        <div class="pts"><b id="myScore">0</b><small>pts</small></div>
+        <div class="meta"><span id="myPile">0</span> cartones</div>
+      </div>
+      <button id="btnMenu" class="icon-btn" aria-label="Menú">⋮</button>
+    </header>
+
+    <div class="bars">
+      <div class="bar opp"><i id="oppBar"></i></div>
+      <div class="bar me"><i id="myBar"></i></div>
+    </div>
+
+    <div id="oppHand" class="opp-hand"></div>
+
+    <div id="tableWrap" class="table-wrap">
+      <div id="table" class="table"></div>
+      <div id="tableEmpty" class="table-empty">Mesa limpia</div>
+    </div>
+
+    <div id="stealBar" class="steal hidden">
+      <span>Escalera olvidada del rival</span>
+      <button id="btnSteal" class="btn gold">Robar</button>
+    </div>
+
+    <div id="status" class="status">Esperando…</div>
+
+    <div id="hand" class="hand"></div>
+
+    <div class="actions">
+      <button id="btnHelp" class="btn ghost" title="Sugerir jugada">💡</button>
+      <button id="btnPlay" class="btn primary grow" disabled>Elige una carta</button>
+      <button id="btnChat" class="btn ghost chat-btn" title="Chat">💬<i id="chatBadge" class="badge hidden"></i></button>
+    </div>
+  </section>
+
+  <!-- AVISO GRANDE -->
+  <div id="flash" class="flash hidden"><div><b id="flashText"></b><small id="flashPts"></small></div></div>
+  <div id="toast" class="toast hidden"></div>
+
+  <!-- CHAT -->
+  <div id="chatPanel" class="sheet hidden">
+    <div class="sheet-head"><b>Chat</b><button class="icon-btn close" data-close="chatPanel">✕</button></div>
+    <div id="chatLog" class="chat-log"></div>
+    <div class="quick">
+      <button>¡Dos, señor juez!</button><button>¡Toma por shunsho!</button><button>¡Te caí! 😎</button>
+      <button>Buena jugada 👏</button><button>Apúrate 🐢</button><button>Ya mismo te gano</button>
+      <button>38 que no juega</button><button>Revancha 🔥</button>
+    </div>
+    <form id="chatForm" class="chat-form"><input id="chatInput" maxlength="160" placeholder="Escribe un mensaje…" autocomplete="off"><button class="btn primary">Enviar</button></form>
+  </div>
+
+  <!-- MENÚ -->
+  <div id="menuPanel" class="sheet hidden">
+    <div class="sheet-head"><b>Menú</b><button class="icon-btn close" data-close="menuPanel">✕</button></div>
+    <div class="menu-list">
+      <p id="menuRoom" class="sub"></p>
+      <button id="btnRules2" class="btn">¿Cómo se juega?</button>
+      <button id="btnSound" class="btn">Sonido: sí</button>
+      <button id="btnLeave" class="btn danger">Abandonar partida</button>
+    </div>
+  </div>
+
+  <!-- FIN DE MANO / PARTIDA -->
+  <div id="modal" class="modal hidden">
+    <div class="modal-card">
+      <h2 id="modalTitle"></h2>
+      <div id="modalBody"></div>
+      <div class="modal-actions">
+        <button id="modalBtn" class="btn primary big"></button>
+        <button id="modalBtn2" class="btn link hidden"></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- REGLAS -->
+  <div id="rulesPanel" class="sheet tall hidden">
+    <div class="sheet-head"><b>Cómo se juega el 40</b><button class="icon-btn close" data-close="rulesPanel">✕</button></div>
+    <div class="rules-text">
+      <p><b>Cartas:</b> se juega con A, 2, 3, 4, 5, 6, 7, J, Q, K. Cada uno recibe 5 cartas, 4 repartos por mano. Empieza quien no reparte.</p>
+      <p><b>Cómo jugar en la app:</b> toca una carta de tu mano, luego toca en la mesa las cartas que te quieres llevar y presiona <b>Llevar</b>. Si no tocas ninguna de la mesa, la carta se <b>tira</b>. Tú decides qué levantar.</p>
+      <p><b>Levantar:</b> por <b>carta igual</b> (una sola) o por <b>suma</b> de dos o más cartas numéricas (A=1 … 7). Las figuras J, Q, K no suman.</p>
+      <p><b>Escalera:</b> después de levantar, te llevas también las cartas que siguen hacia arriba sin saltos: A-2-3-4-5-6-7-J-Q-K. Si se te olvida, tu rival puede <b>robarla</b>.</p>
+      <p><b>Caída (2):</b> levantar por igual la carta que el rival acaba de tirar. No vale después de un nuevo reparto.</p>
+      <p><b>Limpia (2):</b> dejar la mesa vacía. Caída y limpia = 4 (o 2, según la sala).</p>
+      <p><b>Ronda (4):</b> recibir 3 cartas iguales. Si le caes a una carta de la ronda del rival ganas <b>10</b>. Con 30 o más ya no se cobra ronda.</p>
+      <p><b>Cuatro iguales</b> en la mano: ganas la partida.</p>
+      <p><b>Cartones:</b> al final de la mano, 20 cartas = 6 pts; 21-22 = 8; 23-24 = 10, y así. Si nadie llega a 20, el que tenga más gana 2.</p>
+      <p><b>38 que no juega:</b> con 38 la limpia no cuenta; terminas con caída o cartones. Gana el primero en llegar a <b>40</b>.</p>
+    </div>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="engine.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

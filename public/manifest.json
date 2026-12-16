@@ -1,0 +1,13 @@
+{
+  "name": "40 · Caída y Limpia",
+  "short_name": "40",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0a2f1f",
+  "theme_color": "#0d3b26",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
