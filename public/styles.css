@@ -157,7 +157,7 @@ details.rules-opts summary { color: var(--muted); font-size: 14px; cursor: point
 .msg.mine { align-self: flex-end; background: #1f8f53; }
 .msg.sys { align-self: center; background: none; color: var(--muted); font-size: 12px; font-style: italic; }
 .msg b { display: block; font-size: 11px; color: var(--gold); }
-.quick { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; }
+.quick { display: flex; flex-wrap: wrap; gap: 6px; max-height: 118px; overflow-y: auto; padding-bottom: 4px; }
 .quick button { flex: none; border: 1px solid #ffffff30; background: #ffffff10; border-radius: 16px; padding: 7px 12px; font-size: 13px; }
 .chat-form { display: flex; gap: 8px; }
 .badge { position: absolute; top: 6px; right: 8px; width: 10px; height: 10px; border-radius: 50%; background: #ff4d4d; }
