@@ -45,6 +45,11 @@
     everConnected = true;
   });
   socket.on('disconnect', () => showConn('Sin conexión. Reconectando…'));
+  let appVersion = null;
+  socket.on('version', v => {
+    if (appVersion && v !== appVersion) { location.reload(); return; }
+    appVersion = v;
+  });
   socket.io.on('reconnect_attempt', () => showConn('Sin conexión. Reconectando…'));
 
   // Los estados se procesan en orden para poder animar cada jugada
@@ -103,7 +108,7 @@
     const text = moveText(lm, mine, oppName);
     if (lm.type === 'throw') {
       render({ inId: lm.card.id, inCls: mine ? 'in-me' : 'in-opp', status: text, lock: true });
-      await wait(mine ? 450 : 900);
+      await wait(mine ? 500 : 1100);
       render();
       return;
     }
@@ -116,13 +121,13 @@
     const takeIds = new Set(lm.taken.map(c => c.id));
     if (lm.card) takeIds.add(lm.card.id);
     render({ table: mid, inId: lm.card && lm.card.id, inCls: mine ? 'in-me' : 'in-opp', status: text, lock: true, noModal: true });
-    await wait(mine ? 350 : 550);
+    await wait(mine ? 450 : 800);
     render({ table: mid, taking: takeIds, playedId: lm.card && lm.card.id, status: text, lock: true, noModal: true });
-    await wait(mine ? 650 : 1000);
+    await wait(mine ? 800 : 1300);
     $('table').querySelectorAll('.card').forEach(el => {
       if (takeIds.has(el.dataset.id)) el.classList.add(mine ? 'out-me' : 'out-opp');
     });
-    await wait(480);
+    await wait(560);
     render();
   }
 

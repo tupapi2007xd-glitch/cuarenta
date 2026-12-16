@@ -192,11 +192,11 @@ details.rules-opts summary { color: var(--muted); font-size: 14px; cursor: point
 @keyframes pulse { 50% { box-shadow: 0 0 0 4px #ff5d5d, 0 0 26px #ff5d5d; } }
 .card.taking { box-shadow: 0 0 0 3px var(--gold), 0 0 22px var(--gold); transform: translateY(-4px) scale(1.06); z-index: 2; }
 .card.played { box-shadow: 0 0 0 3px #fff, 0 0 20px #fff9; }
-.card.in-opp { animation: inOpp .5s cubic-bezier(.2,.8,.3,1); }
+.card.in-opp { animation: inOpp .7s cubic-bezier(.2,.8,.3,1); z-index: 3; }
 .card.in-me { animation: inMe .4s cubic-bezier(.2,.8,.3,1); }
 @keyframes inOpp { from { transform: translateY(-45vh) scale(.6) rotate(-12deg); opacity: .2; } }
 @keyframes inMe { from { transform: translateY(40vh) scale(.8) rotate(8deg); opacity: .2; } }
-.table .card.out-opp { transform: translateY(-55vh) scale(.35) !important; opacity: 0; animation: none; transition: transform .45s cubic-bezier(.5,0,.75,0), opacity .45s; }
-.table .card.out-me { transform: translateY(55vh) scale(.35) !important; opacity: 0; animation: none; transition: transform .45s cubic-bezier(.5,0,.75,0), opacity .45s; }
+.table .card.out-opp { transform: translateY(-55vh) scale(.35) !important; opacity: 0; animation: none; transition: transform .55s cubic-bezier(.5,0,.75,0), opacity .55s; }
+.table .card.out-me { transform: translateY(55vh) scale(.35) !important; opacity: 0; animation: none; transition: transform .55s cubic-bezier(.5,0,.75,0), opacity .55s; }
 .status.move { color: #fff; font-weight: 700; }
 .hand.busy { pointer-events: none; }
