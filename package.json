@@ -1,0 +1,26 @@
+{
+  "name": "cuarenta-caida-y-limpia",
+  "version": "1.0.0",
+  "description": "40 ecuatoriano en línea para 2 jugadores",
+  "main": "server.js",
+  "directories": {
+    "test": "test"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node test/engine.test.js && node test/online.test.js"
+  },
+  "author": "",
+  "license": "UNLICENSED",
+  "dependencies": {
+    "express": "^4.22.3",
+    "socket.io": "^4.8.4"
+  },
+  "devDependencies": {
+    "socket.io-client": "^4.8.4"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "private": true
+}
